@@ -39,13 +39,20 @@ let productSchema = new mongoose.Schema({
 
 //hook
 productSchema.pre('save', async function () {
-    //this.slug = this.slug + "-1"
+    this._wasNew = this.isNew;
     let Product = this.constructor;
     let products = await Product.find({
         slug: new RegExp(this.slug, 'i')
     });
     if (products.length > 0) {
         this.slug = this.slug + "-" + products.length
+    }
+})
+
+productSchema.post('save', async function () {
+    if (this._wasNew) {
+        let Inventory = require('./inventories');
+        await Inventory.create({ product: this._id });
     }
 })
 module.exports = new mongoose.model(
